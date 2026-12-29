@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Tide · Reporting lab</title>
+<style>
+:root{--ink:#143c42;--green:#08756f;--aqua:#83e0cf;--rust:#a24320;--line:#d3ded9;--quiet:#466668;--paper:#f6f6f1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main,header>div{max-width:1224px;width:92%;margin:auto}
+header{background:var(--ink);color:white}
+header>div,.row,.legend,.brand,footer{display:flex;align-items:center;justify-content:space-between;gap:16px}
+header>div{height:64px}
+.brand{font:italic bold 30px Georgia,serif;gap:10px}
+.brand svg{width:42px;stroke:var(--aqua);stroke-width:3.5;fill:none}
+header .tag{color:#caf5e9}
+.tag,.label,th{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.tag{font-family:ui-monospace,monospace}
+.intro{margin:32px 0 24px}
+h1,h2,p{margin:0}
+h1{font:normal clamp(35px,4vw,58px)/1.09 Georgia,serif;letter-spacing:-.045em;margin:6px 0 11px}
+h2{font-size:20px;letter-spacing:-.03em}
+.intro p{font-size:17px;color:var(--quiet);max-width:75ch}
+.box{background:#fff;border:1px solid var(--line);border-radius:16px}
+.controls{padding:15px 23px;display:grid;grid-template-columns:1.05fr 1fr 1.25fr auto;align-items:center;gap:26px}
+.label{color:var(--quiet);display:block;margin-bottom:6px}
+button,select,input{font:inherit;cursor:pointer;color:inherit;accent-color:var(--green)}
+button,select{border:1px solid #bbcfc8;border-radius:8px;background:white;font-size:14px;font-weight:600;height:41px;padding:0 12px}
+select{width:100%}
+button:hover{border-color:var(--green);background:#ebfaf6}
+:focus-visible{outline:3px solid #056aaf;outline-offset:3px}
+input{margin:0;min-width:0;width:100%;height:37px}
+output,.number{font-variant-numeric:tabular-nums}
+output{font-size:23px;color:var(--green);font-weight:650;min-width:2.2em;text-align:right}
+#reset{align-self:end}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 342px;gap:18px;margin:18px 0}
+.plot{padding:23px 24px 19px;min-width:0}
+.legend{justify-content:flex-start;margin-top:9px;gap:20px;font-size:13px;color:var(--quiet);flex-wrap:wrap}
+.legend span{display:inline-flex;gap:7px;align-items:center}
+.legend span:before{content:"";width:12px;height:12px;background:var(--green);border-radius:2px}
+.legend .missing:before{background:repeating-linear-gradient(120deg,#ffe5c9 0 3px,#d48c5d 3px 5px)}
+.legend .cut:before{background:none;border-left:2px dashed var(--rust);width:0;border-radius:0}
+#chart{display:block;width:100%;margin:8px 0 3px;height:264px;overflow:visible}
+#chart text{font:12px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:var(--quiet)}
+#chart .annotation{font-weight:700;fill:var(--rust)}
+#chart .target:hover{fill:#153e4712}
+.axis{font-size:13px;text-align:center;color:var(--quiet)}
+#inspect{min-height:22px;color:var(--quiet);font-size:13px;margin-top:10px;border-top:1px solid var(--line);padding-top:12px}
+aside{background:var(--ink);color:white;border-radius:16px;padding:24px;display:flex;flex-direction:column;justify-content:space-between;gap:17px}
+aside .label{color:#bededc}
+aside .result{padding:0 0 17px;border-bottom:1px solid #406367}
+aside strong{display:block;font-size:42px;line-height:1.1;font-weight:500;letter-spacing:-.045em}
+aside .featured,aside .featured strong{color:var(--aqua)}
+aside small{display:block;font-size:14px;margin-top:7px;color:#d2e5e2}
+aside #difference{font-size:22px;font-weight:650}
+aside p{font-size:14px;color:#d2e5e2;margin-top:4px}
+.note{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:22px;padding:4px 2px 21px}
+.note p,details p{font-size:15px;color:var(--quiet)}
+.note .label{color:var(--green)}
+details{border-top:1px solid var(--line);padding:15px 0}
+summary{cursor:pointer;font-weight:650}
+details p{margin-top:10px;max-width:86ch}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;text-align:right;font-variant-numeric:tabular-nums;margin-top:12px}
+th,td{padding:8px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+footer{padding:18px 0 32px;border-top:1px solid var(--line);color:var(--quiet);font-size:13px}
+noscript{display:block;padding:18px;background:#fff1d6}
+@media(max-width:960px){
+ .workspace{grid-template-columns:minmax(0,1fr) 270px}.controls{gap:15px}
+ .plot{padding:18px 16px}aside{padding:21px 18px}
+}
+@media(max-width:800px){
+ .workspace{grid-template-columns:1fr}aside{grid-row:1;display:grid;grid-template-columns:1fr 1fr}
+ aside .result{padding-bottom:12px}aside div:last-child{grid-column:1/-1}
+ .controls{grid-template-columns:1fr 1fr;padding:16px}
+ #reset{justify-self:end}.note{display:block}.intro{margin:22px 0}
+}
+@media(max-width:520px){
+ .controls{grid-template-columns:minmax(0,1fr) auto;gap:10px 14px}.wide{grid-column:1/-1}
+ .legend{gap:8px 12px;font-size:12px}.legend span{gap:4px}
+ h2{font-size:17px}.tag{font-size:10px}.brand{font-size:25px}.brand svg{width:35px}
+ .intro p{font-size:15px}.plot{padding:16px 12px}#chart{height:225px}
+ aside{gap:14px 8px}aside strong{font-size:32px}aside small{font-size:12px}
+ #inspect{font-size:12px;min-height:47px}footer{flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+<header><div>
+ <div class="brand"><svg aria-hidden="true" viewBox="0 0 46 30"><path d="M1 8Q9 0 17 8T33 8T49 8M1 16Q9 8 17 16T33 16T49 16M1 24Q9 16 17 24T33 24T49 24"/></svg>Tide</div>
+ <span class="tag">Synthetic lab · Seed <span id="seed"></span></span>
+</div></header>
+<main>
+ <noscript>Enable JavaScript to explore this offline simulation.</noscript>
+ <section class="intro">
+  <h1>Which results make it into the record?</h1>
+  <p>Compare all simulated estimates with the subset that gets reported.</p>
+ </section>
+ <section class="controls box" aria-label="Simulation controls">
+  <label class="wide"><span class="label">Reporting mechanism</span>
+   <select id="scenario"><option value="selection">Selective reporting</option><option value="rollout">Site dropout</option><option value="enrollment">Missing records</option></select>
+  </label>
+  <label class="wide"><span class="label">Estimate type</span>
+   <select id="effect"><option value="all">All estimates</option><option value="main">Overall effect</option><option value="subgroup">Subgroup effect</option><option value="interaction">Subgroup difference</option></select>
+  </label>
+  <div><label class="label" for="cutoff">Count ratios above</label>
+   <div class="row"><input type="range" id="cutoff" min="0" max="5" step="0.01" value="1.96"><output for="cutoff" id="value">1.96</output></div>
+  </div>
+  <button type="button" id="reset">Reset</button>
+ </section>
+ <div class="workspace">
+  <section class="box plot" aria-labelledby="plot-title">
+   <h2 id="plot-title">Where the missing rows fall</h2>
+   <div class="legend"><span id="reported-key"></span><span class="missing" id="missing-key"></span><span class="cut">Cutoff</span></div>
+   <svg id="chart" role="img" aria-label="Stacked counts of reported and missing estimates by ratio. Exact counts in the table below."></svg>
+   <p class="axis">Absolute estimate ÷ standard error</p>
+   <p id="inspect"></p>
+  </section>
+  <aside aria-label="Share above the cutoff" aria-live="polite" aria-atomic="true">
+   <div class="result"><span class="label">All rows above cutoff</span><strong class="number" id="all-pct"></strong><small id="all-count"></small></div>
+   <div class="featured result"><span class="label">Reported rows above cutoff</span><strong class="number" id="reported-pct"></strong><small id="reported-count"></small></div>
+   <div><div id="difference" class="number"></div><p id="summary"></p></div>
+  </aside>
+ </div>
+ <section class="note"><h2 class="label">Why rows go missing</h2><p id="explain"></p></section>
+ <details><summary>Inspect the counts</summary>
+  <p>The left endpoint belongs to each bin. The last bin contains all ratios of 5 or more. The cutoff uses each original ratio, even when it falls inside a bin.</p>
+  <div class="table-wrap">
+   <table><thead><tr><th scope="col">Ratio</th><th scope="col">Reported</th><th scope="col">Missing</th><th scope="col">Total</th><th scope="col">Above cutoff</th></tr></thead><tbody id="counts"></tbody></table>
+  </div>
+ </details>
+ <details><summary>How to read the comparison</summary>
+  <p>Each row counts once. A study with more estimates has more influence. The rows can share participants or sites. The two percentages describe these invented rows and do not establish a population effect.</p>
+  <p>A ratio of 2 means the measured effect is two standard errors from zero in either direction. Moving the cutoff changes which rows count as above it. It leaves the reporting decisions fixed. The difference uses unrounded shares.</p>
+  <p>The complete view includes simulated values that a real analyst might never observe. All measurements, mechanisms and study designs are invented.</p>
+ </details>
+ <footer><span id="scope"></span><button type="button" id="save">Download counts ↓</button></footer>
+</main>
+<script type="application/json" id="data">__TIDE_DATA__</script>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const {seed, scenarios} = JSON.parse(byId('data').textContent);
+const format = n => n.toLocaleString('en-US');
+const explanations = {
+ selection: 'Some studies never appear. In the others, estimates above a fixed ratio of 1.96 have a better chance of being reported. Overall effects also appear more often than subgroup differences.',
+ rollout: 'Sites drop out over time. Reporting depends on the number of site pairs left, local capacity and whether a subgroup table was planned. The size of the estimate never enters that decision.',
+ enrollment: 'Some records never arrive. Others end early or omit subgroup tables. The reporting rule never inspects the measured effects. Later visits can have both different effects and fewer records.'
+};
+byId('seed').textContent = seed;
+let current;
+const binCount = 21;
+const span = i => i === 20 ? '5+' : (i/4).toFixed(2) + ' – ' + ((i+1)/4).toFixed(2);
+
+function count(model, effect, cutoff) {
+ const bins = Array.from({length:binCount}, () => ({reported:0, missing:0, above:0, reportedAbove:0}));
+ const totals = {reported:0, missing:0, above:0, reportedAbove:0};
+ for (const [name, group] of Object.entries(model.groups)) {
+  if (effect !== 'all' && effect !== name) continue;
+  for (const [status, values] of Object.entries(group)) {
+   for (const x of values) {
+    const bin = bins[Math.min(20, Math.floor(x * 4))];
+    bin[status]++; totals[status]++;
+    if (x > cutoff) {
+     bin.above++; totals.above++;
+     if (status === 'reported') {bin.reportedAbove++; totals.reportedAbove++}
+    }
+   }
+  }
+ }
+ return {bins, ...totals};
+}
+
+function draw() {
+ const chart = byId('chart');
+ const {width:w,height:h} = chart.getBoundingClientRect();
+ if (!w || !h) return;
+ const left=36, baseline=h-26, top=29, unit=(w-left-8)/binCount;
+ const max=Math.max(1,...current.bins.map(d => d.reported+d.missing));
+ const step = Math.max(1,Math.ceil(max/4/5)*5);
+ const y = n => baseline-(baseline-top)*n/(step*4);
+ const x = i => left+i*unit;
+ const cutoff = Number(byId('cutoff').value);
+ let svg = '<defs><pattern id="stripes" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><rect width="6" height="6" fill="#ffe5c9"/><path d="M0 0V6" stroke="#cd8452" stroke-width="3"/></pattern></defs>';
+ for (let i=0;i<=4;i++) {
+  svg += '<path d="M'+left+' '+y(i*step)+'H'+(w-8)+'" stroke="#dbe4df"/>';
+  svg += '<text x="'+(left-7)+'" y="'+(y(i*step)+4)+'" text-anchor="end">'+(i*step)+'</text>';
+ }
+ for (let i=0;i<binCount;i++) {
+  const d=current.bins[i], high=y(d.reported+d.missing), middle=y(d.reported);
+  const attr=' x="'+(x(i)+1)+'" width="'+Math.max(1,unit-2)+'"';
+  svg += '<rect'+attr+' y="'+high+'" height="'+(middle-high)+'" fill="url(#stripes)"/>';
+  svg += '<rect'+attr+' y="'+middle+'" height="'+(baseline-middle)+'" fill="#08756f"/>';
+  svg += '<rect class="target" data-bin="'+i+'" x="'+x(i)+'" y="'+top+'" width="'+unit+'" height="'+(baseline-top)+'" fill="transparent"/>';
+  if (i%4===0) svg += '<text x="'+x(i)+'" y="'+(h-7)+'" text-anchor="middle">'+(i===20?'5+':i/4)+'</text>';
+ }
+ const rule=x(4*cutoff);
+ svg += '<g pointer-events="none"><path d="M'+rule+' 21V'+baseline+'" stroke="#a24320" stroke-width="2" stroke-dasharray="5,3"/>';
+ svg += '<text class="annotation" x="'+Math.min(w-26,rule)+'" y="14" text-anchor="middle">'+cutoff.toFixed(2)+'</text></g>';
+ chart.innerHTML=svg;
+}
+
+function render() {
+ const scene=byId('scenario').value, model=scenarios[scene], effect=byId('effect').value;
+ const cutoff=Number(byId('cutoff').value);
+ current=count(model,effect,cutoff);
+ const {reported,missing,above,reportedAbove,bins}=current;
+ const total=reported+missing;
+ const allShare=total ? 100*above/total : null;
+ const visibleShare=reported ? 100*reportedAbove/reported : null;
+ const diff=reported ? visibleShare-allShare : null;
+ const percent=x=> x===null?'—':x.toFixed(1)+'%';
+ byId('value').textContent=cutoff.toFixed(2);
+ byId('reported-key').textContent=format(reported)+' reported';
+ byId('missing-key').textContent=format(missing)+' missing';
+ byId('all-pct').textContent=percent(allShare);
+ byId('reported-pct').textContent=percent(visibleShare);
+ byId('all-count').textContent=format(above)+' of '+format(total)+' estimates';
+ byId('reported-count').textContent=format(reportedAbove)+' of '+format(reported)+' estimates';
+ const rounded=diff===null ? null : Number(diff.toFixed(1));
+ byId('difference').textContent=diff===null?'No reported estimates':(rounded>0?'+':'')+rounded.toFixed(1)+' percentage '+(Math.abs(rounded)===1?'point':'points');
+ byId('summary').textContent=diff===null?'Try another estimate type.':diff===0?'The two shares are equal.':rounded===0?'The difference rounds to zero at one decimal place.':'The share above the cutoff is '+(diff>0?'higher':'lower')+' among reported rows.';
+ byId('explain').textContent=explanations[scene];
+ byId('scope').textContent=format(model.studies)+' simulated studies · '+format(total)+' estimates · Seed '+seed;
+ byId('counts').innerHTML=bins.map((b,i)=>'<tr><td>'+span(i)+'</td><td>'+b.reported+'</td><td>'+b.missing+'</td><td>'+(b.reported+b.missing)+'</td><td>'+b.above+'</td></tr>').join('');
+ hint();
+ draw();
+}
+function hint() {
+ byId('inspect').textContent='Each bar counts estimates. Select a bar or open the table to see the counts.';
+}
+function inspect(event) {
+ const i=event.target.dataset.bin;
+ if (i===undefined) return;
+ const b=current.bins[i];
+ byId('inspect').textContent='Ratio '+span(+i)+' · '+format(b.reported)+' reported · '+format(b.missing)+' missing · '+format(b.above)+' above cutoff';
+}
+byId('chart').addEventListener('pointerover',inspect);
+byId('chart').addEventListener('click',inspect);
+byId('chart').addEventListener('pointerleave',hint);
+byId('reset').onclick=()=>{
+ byId('scenario').selectedIndex=0;
+ byId('effect').selectedIndex=0;
+ byId('cutoff').value='1.96';
+ render();
+};
+for (const id of ['effect','scenario','cutoff']) byId(id).addEventListener('input',render);
+byId('save').onclick=()=>{
+ const meta=[seed,byId('scenario').value,byId('effect').value,byId('cutoff').value];
+ const lines=['seed,scenario,effect,cutoff,lower_inclusive,upper_exclusive,reported,missing,above,reported_above'];
+ current.bins.forEach((d,i)=>lines.push([...meta,i/4,i===20?'':(i+1)/4,d.reported,d.missing,d.above,d.reportedAbove].join(',')));
+ const link=document.createElement('a');
+ link.download='tide-'+meta.join('-')+'.csv';
+ link.href=URL.createObjectURL(new Blob([lines.join('\r\n')+'\r\n'],{type:'text/csv'}));
+ link.click();
+ setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+render();
+new ResizeObserver(draw).observe(byId('chart'));
+</script>
+</body>
+</html>
